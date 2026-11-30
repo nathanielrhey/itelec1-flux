@@ -4,9 +4,10 @@
 
 ## Members
 - Maglinte, Nathaniel Rhey - Project Lead
-- Ramirez, Christian Joseph - QA / Documentation
+- Ramirez, Christian Joseph - QA 
 - Lastimos, Narzues Anthony - Backend / Database 
 - Rodrigo, Coolbay John - Frontend
+- Laurente, Ivan Chris - Documentation
 
 ## Project Setup (`fluxPetShop`)
 1. Open the Laravel app folder:
