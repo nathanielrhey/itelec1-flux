@@ -24,9 +24,17 @@
             <a href="{{ route('orders.create') }}" class="nav-link {{ request()->routeIs('orders.create') ? 'active' : '' }}">
                 Place Order
             </a>
-            <a href="{{ route('orders.index') }}" class="nav-link {{ request()->routeIs('orders.index') ? 'active' : '' }}">
-                Orders
-            </a>
+            @auth
+                @if (strtolower(auth()->user()->role) === 'customer')
+                    <a href="{{ route('orders.index') }}" class="nav-link {{ request()->routeIs('orders.index') ? 'active' : '' }}">
+                        My Orders
+                    </a>
+                @elseif (strtolower(auth()->user()->role) === 'admin')
+                    <a href="{{ route('admin.orders.index') }}" class="nav-link {{ request()->routeIs('admin.orders.*') ? 'active' : '' }}">
+                        Sales History
+                    </a>
+                @endif
+            @endauth
             <a href="{{ route('orders.status') }}" class="nav-link {{ request()->routeIs('orders.show') ? 'active' : '' }}">
                 Order Status
                 @if (session('last_order_reference'))
@@ -36,9 +44,20 @@
             <a href="{{ route('contact.create') }}" class="nav-link {{ request()->routeIs('contact.*') ? 'active' : '' }}">
                 Contact Us
             </a>
-            <a href="{{ route('admin.products.index') }}" class="nav-link {{ request()->routeIs('admin.*') ? 'active' : '' }}">
-                Admin
-            </a>
+            @auth
+                @if (strtolower(auth()->user()->role) === 'admin')
+                    <a href="{{ route('admin.dashboard') }}" class="nav-link {{ request()->routeIs('admin.dashboard') ? 'active' : '' }}">
+                        Admin Dashboard
+                    </a>
+                @endif
+                <form method="POST" action="{{ route('logout') }}" style="display:inline;">
+                    @csrf
+                    <button type="submit" class="nav-link" style="border:0;background:none;cursor:pointer;">Logout ({{ auth()->user()->role }})</button>
+                </form>
+            @else
+                <a href="{{ route('login') }}" class="nav-link {{ request()->routeIs('login') ? 'active' : '' }}">Login</a>
+                <a href="{{ route('register') }}" class="nav-link {{ request()->routeIs('register') ? 'active' : '' }}">Register</a>
+            @endauth
         </nav>
     </div>
 

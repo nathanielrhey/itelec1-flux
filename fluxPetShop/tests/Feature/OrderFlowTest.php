@@ -5,6 +5,7 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
 use RuntimeException;
 use Tests\TestCase;
@@ -79,6 +80,22 @@ class OrderFlowTest extends TestCase
         $response->assertOk();
         $response->assertSee('value="Angela Santos"', false);
         $response->assertSee("value=\"{$product->id}\"", false);
+    }
+
+    public function test_customer_order_form_prefills_their_account_name_and_email(): void
+    {
+        $customer = User::create([
+            'name' => 'Account Customer',
+            'email' => 'account-customer@example.com',
+            'password' => 'hashed-password',
+            'role' => 'Customer',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('orders.create'))
+            ->assertOk()
+            ->assertSee('value="Account Customer"', false)
+            ->assertSee('value="account-customer@example.com"', false);
     }
 
     public function test_order_validation_returns_errors_and_keeps_old_input_without_saving(): void
@@ -251,12 +268,65 @@ class OrderFlowTest extends TestCase
             ->assertOk()
             ->assertSee('Kitten Wet Pouch Box (12s)');
 
-        $response = $this->get(route('orders.index'));
+        $admin = User::create([
+            'name' => 'Store Admin',
+            'email' => 'store-admin@example.com',
+            'password' => 'hashed-password',
+            'role' => 'Admin',
+        ]);
+        $response = $this->actingAs($admin)->get(route('orders.index'));
 
         $response->assertOk();
         $response->assertSee('Angela Santos');
         $response->assertSee('Marco Reyes');
         $response->assertSee('Adult Dog Dry Kibble 5kg');
         $response->assertSee('Oatmeal Soothing Pet Shampoo');
+    }
+
+    public function test_customer_order_history_only_shows_orders_for_their_account(): void
+    {
+        $product = $this->createSampleProduct();
+        $customer = User::create([
+            'name' => 'Customer One',
+            'email' => 'one@example.com',
+            'password' => 'hashed-password',
+            'role' => 'Customer',
+        ]);
+        $otherCustomer = User::create([
+            'name' => 'Customer Two',
+            'email' => 'two@example.com',
+            'password' => 'hashed-password',
+            'role' => 'Customer',
+        ]);
+
+        $ownOrder = Order::create([
+            'user_id' => $customer->id,
+            'product_id' => $product->id,
+            'customer_name' => 'Customer One',
+            'quantity' => 1,
+            'total_price' => 250.00,
+            'status' => 'Pending',
+        ]);
+        $otherOrder = Order::create([
+            'user_id' => $otherCustomer->id,
+            'product_id' => $product->id,
+            'customer_name' => 'Customer Two',
+            'quantity' => 1,
+            'total_price' => 250.00,
+            'status' => 'Pending',
+        ]);
+
+        $this->actingAs($customer)
+            ->get(route('orders.index'))
+            ->assertOk()
+            ->assertSee($ownOrder->reference_number)
+            ->assertDontSee($otherOrder->reference_number);
+
+        $this->get(route('orders.show', $otherOrder))->assertForbidden();
+    }
+
+    public function test_guest_cannot_view_sales_history(): void
+    {
+        $this->get(route('orders.index'))->assertRedirect(route('login'));
     }
 }

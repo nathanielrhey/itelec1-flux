@@ -50,6 +50,13 @@
     @error('stock') <div class="field-error">{{ $message }}</div> @enderror
 </div>
 
+<div class="form-group">
+    <label for="reorder_level" class="form-label">Reorder Level</label>
+    <input id="reorder_level" name="reorder_level" type="number" min="0"
+        value="{{ old('reorder_level', $product?->reorder_level ?? 5) }}" class="form-control @error('reorder_level') is-invalid @enderror" required>
+    @error('reorder_level') <div class="field-error">{{ $message }}</div> @enderror
+</div>
+
 <div style="display: flex; gap: 10px; flex-wrap: wrap;">
     <button type="submit" class="btn btn-primary">{{ $submitLabel }}</button>
     <a href="{{ route('admin.products.index') }}" class="btn btn-secondary">Cancel</a>

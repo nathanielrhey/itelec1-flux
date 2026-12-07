@@ -5,12 +5,28 @@ namespace Tests\Feature;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
+use App\Models\User;
 use Illuminate\Foundation\Testing\RefreshDatabase;
+use Illuminate\Support\Facades\Hash;
 use Tests\TestCase;
 
 class AdminManagementTest extends TestCase
 {
     use RefreshDatabase;
+
+    protected function setUp(): void
+    {
+        parent::setUp();
+
+        $admin = User::create([
+            'name' => 'Test Admin',
+            'email' => 'test-admin@example.com',
+            'password' => Hash::make('password'),
+            'role' => 'Admin',
+        ]);
+
+        $this->actingAs($admin);
+    }
 
     private function createCategory(): Category
     {

@@ -41,7 +41,7 @@
                         type="text"
                         id="customer_name"
                         name="customer_name"
-                        value="{{ old('customer_name', session('visitor_name')) }}"
+                        value="{{ old('customer_name', session('visitor_name', auth()->user()?->name)) }}"
                         placeholder="e.g. Angela Santos"
                         autocomplete="name"
                         required
@@ -52,6 +52,16 @@
                     @elseif (session('visitor_name') && ! old('customer_name'))
                         <div class="form-hint">We filled in your name for you.</div>
                     @enderror
+                </div>
+
+                <div class="elderly-form-group">
+                    <label for="phone" class="elderly-form-label">Phone Number</label>
+                    <input type="text" id="phone" name="phone" value="{{ old('phone') }}" placeholder="e.g. 09171234567" class="form-control">
+                </div>
+
+                <div class="elderly-form-group">
+                    <label for="email" class="elderly-form-label">Email</label>
+                    <input type="email" id="email" name="email" value="{{ old('email', auth()->user()?->email) }}" placeholder="you@example.com" class="form-control">
                 </div>
 
                 <div class="elderly-section-divider">

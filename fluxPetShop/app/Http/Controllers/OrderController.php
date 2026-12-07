@@ -5,7 +5,9 @@ namespace App\Http\Controllers;
 use App\Exceptions\InsufficientStockException;
 use App\Http\Requests\StoreOrderRequest;
 use App\Models\Category;
+use App\Models\Customer;
 use App\Models\Order;
+use App\Models\OrderItem;
 use App\Models\Product;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
@@ -17,10 +19,12 @@ class OrderController extends Controller
     /**
      * Display all orders with their related product and category.
      */
-    public function index(): View
+    public function index(Request $request): View
     {
+        $user = $request->user();
         $orders = Order::query()
             ->with('product.category')
+            ->when(strtolower($user->role) !== 'admin', fn ($query) => $query->where('user_id', $user->id))
             ->latest('id')
             ->get();
 
@@ -59,12 +63,23 @@ class OrderController extends Controller
                 $quantity = (int) $validated['quantity'];
                 $totalPrice = round(((float) $product->price) * $quantity, 2);
 
+                $customer = Customer::query()->firstOrCreate(
+                    ['full_name' => $validated['customer_name']],
+                    [
+                        'phone' => $validated['phone'] ?? null,
+                        'email' => $validated['email'] ?? null,
+                    ]
+                );
+
                 $order = Order::create([
+                    'customer_id' => $customer->id,
+                    'user_id' => auth()->id(),
                     'product_id' => $product->id,
                     'customer_name' => $validated['customer_name'],
                     'quantity' => $quantity,
                     'total_price' => $totalPrice,
                     'status' => 'Pending',
+                    'order_date' => now(),
                 ]);
 
                 if ((int) $product->stock < $quantity) {
@@ -72,6 +87,12 @@ class OrderController extends Controller
                 }
 
                 $product->decrement('stock', $quantity);
+                OrderItem::create([
+                    'order_id' => $order->id,
+                    'product_id' => $product->id,
+                    'quantity' => $quantity,
+                    'unit_price' => $product->price,
+                ]);
 
                 return $order;
             });
@@ -100,8 +121,15 @@ class OrderController extends Controller
     /**
      * Display the status page for a saved order and its related records.
      */
-    public function show(Order $order): View
+    public function show(Request $request, Order $order): View
     {
+        $user = $request->user();
+        $isAdmin = $user && strtolower($user->role) === 'admin';
+        $isOwner = $user && $order->user_id === $user->id;
+        $isGuestOrderInSession = ! $user && $request->session()->get('last_order_id') === $order->id;
+
+        abort_unless($isAdmin || $isOwner || $isGuestOrderInSession, 403);
+
         $order->load('product.category');
 
         return view('orders.show', compact('order'));
@@ -115,7 +143,17 @@ class OrderController extends Controller
         $lastOrderId = $request->session()->get('last_order_id');
 
         if ($lastOrderId && ($order = Order::find($lastOrderId))) {
+            $user = $request->user();
+            if ($user && strtolower($user->role) !== 'admin' && $order->user_id !== $user->id) {
+                return redirect()->route('orders.index');
+            }
+
             return redirect()->route('orders.show', $order);
+        }
+
+        if (! $request->user()) {
+            return redirect()->route('catalog')
+                ->with('info', 'Place an order to view its status.');
         }
 
         return redirect()

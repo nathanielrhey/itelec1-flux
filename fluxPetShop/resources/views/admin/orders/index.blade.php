@@ -20,6 +20,16 @@
     @endif
 
     <section class="card">
+        <form method="GET" action="{{ route('admin.orders.index') }}" style="display:flex;gap:10px;flex-wrap:wrap;margin-bottom:16px;">
+            <input type="search" name="search" value="{{ $search }}" class="form-control" placeholder="Search customer or order ID">
+            <select name="status" class="form-control" style="max-width:180px;">
+                <option value="">All statuses</option>
+                @foreach ($statuses as $status)
+                    <option value="{{ $status }}" @selected($selectedStatus === $status)>{{ $status }}</option>
+                @endforeach
+            </select>
+            <button type="submit" class="btn btn-primary">Filter</button>
+        </form>
         @if ($orders->isEmpty())
             <p>No orders to manage yet.</p>
         @else

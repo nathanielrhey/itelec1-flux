@@ -1,12 +1,12 @@
 @extends('layouts.app')
 
-@section('title', 'Orders — fluxPetShop')
+@section('title', strtolower(auth()->user()->role) === 'admin' ? 'Sales History — fluxPetShop' : 'My Orders — fluxPetShop')
 
 @section('content')
     <div class="page-header">
         <div>
-            <h1 class="page-title">Customer Orders</h1>
-            <p class="page-subtitle">Select any order to inspect its status page and related product inventory.</p>
+            <h1 class="page-title">{{ strtolower(auth()->user()->role) === 'admin' ? 'Sales History' : 'My Orders' }}</h1>
+            <p class="page-subtitle">{{ strtolower(auth()->user()->role) === 'admin' ? 'Review all customer orders and their status.' : 'Review your orders and their current status.' }}</p>
         </div>
         <div style="display: flex; gap: 10px; flex-wrap: wrap;">
             <a href="{{ route('catalog') }}" class="btn btn-secondary">Back to Catalog</a>

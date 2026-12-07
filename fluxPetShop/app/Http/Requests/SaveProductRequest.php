@@ -11,6 +11,13 @@ class SaveProductRequest extends FormRequest
         return true;
     }
 
+    protected function prepareForValidation(): void
+    {
+        if (! $this->has('reorder_level')) {
+            $this->merge(['reorder_level' => 5]);
+        }
+    }
+
     /**
      * @return array<string, list<string>>
      */
@@ -22,6 +29,7 @@ class SaveProductRequest extends FormRequest
             'description' => ['nullable', 'string', 'max:5000'],
             'price' => ['required', 'numeric', 'min:0', 'max:99999999.99'],
             'stock' => ['required', 'integer', 'min:0', 'max:2147483647'],
+            'reorder_level' => ['required', 'integer', 'min:0', 'max:2147483647'],
         ];
     }
 }
