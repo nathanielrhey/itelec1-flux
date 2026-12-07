@@ -14,14 +14,12 @@ class AdminManagementTest extends TestCase
 {
     use RefreshDatabase;
 
-    protected function setUp(): void
+    private function signInAsAdmin(): void
     {
-        parent::setUp();
-
         $admin = User::create([
             'name' => 'Test Admin',
-            'email' => 'test-admin@example.com',
-            'password' => Hash::make('password'),
+            'email' => 'admin@example.com',
+            'password' => Hash::make('secure-test-password'),
             'role' => 'Admin',
         ]);
 
@@ -47,8 +45,38 @@ class AdminManagementTest extends TestCase
         ]);
     }
 
+    public function test_admin_dashboard_shows_sales_low_stock_and_best_sellers(): void
+    {
+        $this->signInAsAdmin();
+
+        $category = $this->createCategory();
+        $lowStockProduct = $this->createProduct($category, 'Low Stock Food');
+        $lowStockProduct->update(['stock' => 2]);
+        $regularProduct = $this->createProduct($category, 'Popular Food');
+
+        Order::create([
+            'product_id' => $regularProduct->id,
+            'customer_name' => 'Jamie Cruz',
+            'quantity' => 3,
+            'total_price' => 37.50,
+            'status' => 'Completed',
+        ]);
+
+        $this->get(route('admin.dashboard'))
+            ->assertOk()
+            ->assertSee('Admin Dashboard')
+            ->assertViewHas('salesToday', fn ($sales) => (float) $sales === 37.50)
+            ->assertViewHas('salesMonth', fn ($sales) => (float) $sales === 37.50)
+            ->assertViewHas('lowStock', fn ($products) => $products->contains('id', $lowStockProduct->id)
+                && ! $products->contains('id', $regularProduct->id))
+            ->assertViewHas('bestSelling', fn ($products) => $products->first()?->name === 'Popular Food'
+                && $products->first()?->orders_sum_quantity === 3);
+    }
+
     public function test_admin_product_crud_and_validation(): void
     {
+        $this->signInAsAdmin();
+
         $category = $this->createCategory();
 
         $this->get(route('admin.products.index'))
@@ -117,6 +145,8 @@ class AdminManagementTest extends TestCase
 
     public function test_product_with_order_history_cannot_be_deleted(): void
     {
+        $this->signInAsAdmin();
+
         $product = $this->createProduct($this->createCategory());
         $order = Order::create([
             'product_id' => $product->id,
@@ -136,6 +166,8 @@ class AdminManagementTest extends TestCase
 
     public function test_admin_can_update_order_status_with_validation(): void
     {
+        $this->signInAsAdmin();
+
         $product = $this->createProduct($this->createCategory());
         $order = Order::create([
             'product_id' => $product->id,
@@ -174,5 +206,11 @@ class AdminManagementTest extends TestCase
             ->assertJsonPath('data.0.stock', 8)
             ->assertJsonPath('data.0.category.id', $category->id)
             ->assertJsonPath('data.0.category.name', 'Pet Food');
+    }
+
+    public function test_admin_routes_redirect_guests_to_login(): void
+    {
+        $this->get(route('admin.dashboard'))
+            ->assertRedirect(route('login'));
     }
 }

@@ -5,33 +5,13 @@ namespace Database\Seeders;
 use App\Models\Category;
 use App\Models\Order;
 use App\Models\Product;
-use App\Models\Customer;
-use App\Models\OrderItem;
-use App\Models\User;
 use Illuminate\Database\Seeder;
-use Illuminate\Support\Facades\Hash;
 
 class DatabaseSeeder extends Seeder
 {
     public function run(): void
     {
-        $adminEmail = config('admin.email');
-        $adminPassword = config('admin.password');
-
-        if ($adminEmail && $adminPassword) {
-            if (strlen($adminPassword) < 12) {
-                throw new \InvalidArgumentException('ADMIN_PASSWORD must be at least 12 characters.');
-            }
-
-            User::updateOrCreate(
-                ['email' => $adminEmail],
-                [
-                    'name' => config('admin.name'),
-                    'password' => Hash::make($adminPassword),
-                    'role' => 'Admin',
-                ]
-            );
-        }
+        $this->call(AdminUserSeeder::class);
 
         $food = Category::create([
             'name' => 'Pet Food',
@@ -74,47 +54,20 @@ class DatabaseSeeder extends Seeder
             ]);
         }
 
-        $angela = Customer::firstOrCreate(
-            ['full_name' => 'Angela Santos'],
-            ['phone' => '09171234567', 'email' => 'angela@example.com']
-        );
-        $marco = Customer::firstOrCreate(
-            ['full_name' => 'Marco Reyes'],
-            ['phone' => '09981234567', 'email' => 'marco@example.com']
-        );
-
-        $firstOrder = Order::create([
-            'customer_id' => $angela->id,
+        Order::create([
             'product_id' => $createdProducts[0]->id,
             'customer_name' => 'Angela Santos',
             'quantity' => 2,
             'total_price' => 1780.00,
             'status' => 'Completed',
-            'order_date' => now()->subDay(),
         ]);
 
-        OrderItem::create([
-            'order_id' => $firstOrder->id,
-            'product_id' => $createdProducts[0]->id,
-            'quantity' => 2,
-            'unit_price' => $createdProducts[0]->price,
-        ]);
-
-        $secondOrder = Order::create([
-            'customer_id' => $marco->id,
+        Order::create([
             'product_id' => $createdProducts[4]->id,
             'customer_name' => 'Marco Reyes',
             'quantity' => 1,
             'total_price' => 250.00,
             'status' => 'Pending',
-            'order_date' => now(),
-        ]);
-
-        OrderItem::create([
-            'order_id' => $secondOrder->id,
-            'product_id' => $createdProducts[4]->id,
-            'quantity' => 1,
-            'unit_price' => $createdProducts[4]->price,
         ]);
     }
 }

@@ -13,27 +13,16 @@ class OrderController extends Controller
 {
     private const STATUSES = ['Pending', 'Ready', 'Completed'];
 
-    public function index(Request $request): View
+    public function index(): View
     {
-        $search = trim((string) $request->query('search', ''));
-        $status = $request->query('status');
         $orders = Order::query()
             ->with('product')
-            ->when($search !== '', function ($query) use ($search) {
-                $query->where(function ($subquery) use ($search) {
-                    $subquery->where('customer_name', 'like', "%{$search}%")
-                        ->orWhere('id', 'like', "%{$search}%");
-                });
-            })
-            ->when($status && in_array($status, self::STATUSES, true), fn ($query) => $query->where('status', $status))
             ->latest('id')
             ->get();
 
         return view('admin.orders.index', [
             'orders' => $orders,
             'statuses' => self::STATUSES,
-            'search' => $search,
-            'selectedStatus' => $status,
         ]);
     }
 

@@ -12,7 +12,6 @@ class Product extends Model
         'description',
         'price',
         'stock',
-        'reorder_level',
     ];
 
     protected function casts(): array
@@ -20,7 +19,6 @@ class Product extends Model
         return [
             'price' => 'decimal:2',
             'stock' => 'integer',
-            'reorder_level' => 'integer',
         ];
     }
 
@@ -32,10 +30,5 @@ class Product extends Model
     public function orders()
     {
         return $this->hasMany(Order::class);
-    }
-
-    public function orderItems()
-    {
-        return $this->hasMany(OrderItem::class);
     }
 }

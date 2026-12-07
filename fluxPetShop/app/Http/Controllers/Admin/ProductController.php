@@ -56,10 +56,6 @@ class ProductController extends Controller
 
     public function destroy(Product $product): RedirectResponse
     {
-        if (! auth()->user() || strtolower(auth()->user()->role) !== 'admin') {
-            abort(403, 'Only administrators can delete products.');
-        }
-
         if ($product->orders()->exists()) {
             return redirect()
                 ->route('admin.products.index')

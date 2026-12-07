@@ -36,8 +36,6 @@ class StoreOrderRequest extends FormRequest
         return [
             'product_id' => ['required', 'integer', 'exists:products,id'],
             'customer_name' => ['required', 'string', 'min:2', 'max:255'],
-            'phone' => ['nullable', 'string', 'max:30'],
-            'email' => ['nullable', 'email', 'max:255'],
             'quantity' => ['required', 'integer', 'min:1', 'max:999'],
         ];
     }
